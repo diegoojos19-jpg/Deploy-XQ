@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Control de Equipaje</title>
+
+<!-- SCANNER QUAGGA2 -->
+<script src="https://unpkg.com/@ericblade/quagga2/dist/quagga.min.js"></script>
+
+<!-- EXCEL -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+
+<style>
+
+body{
+    font-family:Arial;
+    text-align:center;
+    background:#f2f2f2;
+    margin:0;
+}
+
+
+h2{
+    color:#222;
+}
+
+
+#scanner-container{
+
+    width:95%;
+    max-width:420px;
+    height:300px;
+    margin:10px auto;
+    border:3px solid #000;
+    border-radius:10px;
+    overflow:hidden;
+    background:#000;
+
+}
+
+
+#scanner-container video{
+
+    width:100%;
+    height:100%;
+    object-fit:cover;
+
+}
+
+
+input,select{
+
+    padding:12px;
+    margin:5px;
+    width:90%;
+    max-width:350px;
+    border:2px solid #000;
+    border-radius:5px;
+
+}
+
+
+
+button{
+
+    padding:12px;
+    margin:5px;
+    width:90%;
+    max-width:350px;
+    border:none;
+    border-radius:5px;
+    cursor:pointer;
+
+}
+
+
+
+button:hover{
+    opacity:.8;
+}
+
+
+.accion{
+
+    background:#000;
+    color:white;
+
+}
+
+
+
+.guardar{
+
+    background:#2ecc71;
+    color:white;
+
+}
+
+
+
+.vuelo-btn{
+
+    background:#800080;
+    color:white;
+    width:auto;
+    padding:8px 15px;
+
+}
+
+
+
+.vuelo-btn.seleccionado{
+
+    background:#FFD700;
+    color:#000;
+
+}
+
+
+
+#vuelosBotones{
+
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:5px;
+
+}
+
+
+
+.producto{
+
+    background:white;
+    margin:10px;
+    padding:10px;
+    border-radius:8px;
+    text-align:left;
+
+}
+
+
+
+.delete-btn{
+
+    background:#B8860B;
+    color:white;
+
+}
+
+
+
+.edit-btn{
+
+    background:#4682B4;
+    color:white;
+
+}
+
+
+
+#codigo{
+
+    background:white;
+    margin:10px;
+    padding:10px;
+    border-radius:5px;
+
+}
+
+
+.vuelo-grupo{
+
+    background:#fafafa;
+    border:2px solid #800080;
+    border-radius:10px;
+    margin:15px auto;
+    padding:10px;
+    max-width:450px;
+    text-align:left;
+
+}
+
+
+.vuelo-titulo{
+
+    background:#800080;
+    color:white;
+    padding:8px;
+    border-radius:6px;
+    text-align:center;
+    font-weight:bold;
+    margin-bottom:8px;
+
+}
+
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<h2>🧳 Sistema de Control de Equipaje</h2>
+
+
+<h3>📷 Cámara</h3>
+
+
+<select id="camaraSelect"></select>
+
+
+<button class="accion" onclick="iniciarScanner()">
+Iniciar Escaneo
+</button>
+
+
+
+<button class="accion" onclick="detenerScanner()">
+Detener Cámara
+</button>
+
+
+
+<div id="scanner-container"></div>
+
+
+
+<h3>Código detectado:</h3>
+
+<div id="codigo">
+Esperando escaneo...
+</div>
+
+
+
+<input id="seq"
+type="number"
+placeholder="SEQ">
+
+
+
+<label>
+Asignar Vuelo
+</label>
+
+
+<div id="vuelosBotones"></div>
+
+
+
+<br>
+
+
+<label>
+
+<input type="checkbox" id="danado">
+
+Equipaje dañado
+
+</label>
+
+
+
+<button class="guardar" onclick="guardarMaleta()">
+
+Guardar Maleta
+
+</button>
+
+
+
+<button class="accion" onclick="exportarExcel()">
+
+Exportar Excel por Vuelo
+
+</button>
+
+
+
+<button class="accion" onclick="limpiarInventario()">
+
+Borrar Inventario
+
+</button>
+
+
+
+<button class="accion" onclick="verDanadasPorVuelo()">
+
+Ver Dañadas
+
+</button>
+
+
+
+<br><br>
+
+
+<input id="buscar"
+placeholder="Buscar SEQ">
+
+
+
+<button class="accion" onclick="buscarPorSEQ()">
+
+Buscar
+
+</button>
+
+
+<button class="accion" onclick="mostrarInventario()">
+
+Mostrar Todos
+
+</button>
+
+
+
+<h3>
+✈️ Total por Vuelo
+</h3>
+
+
+<div id="conteoVuelos"></div>
+
+
+
+<h3>
+🧳 Maletas Registradas por Vuelo
+</h3>
+
+
+<div id="productos"></div>
+
+
+
+<div id="creditos" style="
+
+    margin:30px auto;
+    max-width:450px;
+    padding:15px;
+    background:#eee;
+    border-radius:8px;
+    text-align:left;
+    font-size:12px;
+    color:#555;
+
+">
+
+<b>Créditos y licencias de terceros</b>
+<br><br>
+
+Esta aplicación utiliza las siguientes librerías de código abierto:
+<br><br>
+
+• <b>Quagga2</b> (@ericblade/quagga2) — Licencia MIT.<br>
+Copyright (c) Eric Blade y colaboradores.
+<br><br>
+
+• <b>SheetJS Community Edition</b> (xlsx) — Licencia Apache 2.0.<br>
+Copyright (c) SheetJS LLC.
+<br><br>
+
+Ambas licencias son de código abierto y permiten uso comercial. El texto completo de cada licencia puede consultarse en los repositorios oficiales de cada proyecto.
+
+</div>
+
+
+
+<audio id="beep">
+
+<source src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg">
+
+</audio>
+
+
+
+<script>
+
+
+let codigoActual="";
+
+
+let inventario=
+JSON.parse(localStorage.getItem("inventario")) || [];
+
+
+
+let vueloSeleccionado="";
+
+
+
+const vuelosDisponibles=[
+
+"Y4-900",
+"Y4-901",
+"Y4-3930",
+"Y4-3931",
+"Q6-4062(A)",
+"Q6-4062(D)",
+"Q6-4063(A)",
+"Q6-4063(D)"
+
+];
+
+
+
+let scannerActivo=false;
+
+let camaraActual=null;
+// =====================================
+// CARGAR CAMARAS DISPONIBLES
+// =====================================
+
+
+async function cargarCamaras(){
+
+
+    try{
+
+
+        let dispositivos =
+        await navigator.mediaDevices.enumerateDevices();
+
+
+
+        let camaras =
+        dispositivos.filter(
+            d=>d.kind==="videoinput"
+        );
+
+
+
+        let select =
+        document.getElementById("camaraSelect");
+
+
+
+        select.innerHTML="";
+
+
+
+        camaras.forEach((cam,index)=>{
+
+
+            let option =
+            document.createElement("option");
+
+
+
+            option.value =
+            cam.deviceId;
+
+
+
+            option.text =
+            cam.label ||
+            "Cámara "+(index+1);
+
+
+
+            select.appendChild(option);
+
+
+
+        });
+
+
+
+        // Seleccionar cámara trasera
+
+        let trasera =
+        camaras.find(cam=>
+
+            cam.label.toLowerCase()
+            .includes("back")
+
+            ||
+
+            cam.label.toLowerCase()
+            .includes("rear")
+
+        );
+
+
+
+        if(trasera){
+
+            select.value =
+            trasera.deviceId;
+
+        }
+
+
+
+    }
+    catch(error){
+
+
+        console.error(
+        "Error cámaras:",
+        error
+        );
+
+
+        alert(
+        "No se pudieron detectar cámaras"
+        );
+
+
+    }
+
+
+}
+
+
+
+// =====================================
+// INICIAR ESCANER
+// =====================================
+
+
+async function iniciarScanner(){
+
+
+    if(scannerActivo){
+
+        return;
+
+    }
+
+
+
+    let select =
+    document.getElementById("camaraSelect");
+
+
+
+    camaraActual =
+    select.value;
+
+
+
+    if(!camaraActual){
+
+
+        alert(
+        "Selecciona una cámara"
+        );
+
+
+        return;
+
+
+    }
+
+
+
+    Quagga.stop();
+
+
+
+    Quagga.init({
+
+
+        inputStream:{
+
+
+            name:"Live",
+
+
+            type:"LiveStream",
+
+
+            target:
+            document.querySelector(
+            "#scanner-container"
+            ),
+
+
+            constraints:{
+
+
+                deviceId:
+                {
+                    exact:
+                    camaraActual
+                },
+
+
+                width:
+                {
+                    ideal:1280
+                },
+
+
+                height:
+                {
+                    ideal:720
+                }
+
+
+            }
+
+
+        },
+
+
+        locator:{
+
+
+            patchSize:"medium",
+
+
+            halfSample:true
+
+
+        },
+
+
+        numOfWorkers:
+        navigator.hardwareConcurrency
+        ?
+        navigator.hardwareConcurrency
+        :
+        4,
+
+
+
+        decoder:{
+
+
+            readers:[
+
+
+                "code_128_reader",
+
+                "ean_reader",
+
+                "ean_8_reader",
+
+                "code_39_reader"
+
+
+
+            ]
+
+
+        },
+
+
+        locate:true
+
+
+
+    },
+
+
+
+    function(error){
+
+
+
+        if(error){
+
+
+            console.error(
+            "ERROR QUAGGA:",
+            error
+            );
+
+
+            alert(
+            "No se pudo abrir la cámara.\n\n"+
+            error.message
+            );
+
+
+            return;
+
+
+        }
+
+
+
+        Quagga.start();
+
+
+        scannerActivo=true;
+
+
+
+    });
+
+
+
+}
+
+
+
+// =====================================
+// DETECTAR CODIGO
+// =====================================
+
+
+Quagga.onDetected(function(resultado){
+
+
+
+    let codigo =
+    resultado.codeResult.code;
+
+
+
+    if(!codigo){
+
+        return;
+
+    }
+
+
+
+    if(codigo===codigoActual){
+
+
+        return;
+
+    }
+
+
+
+    codigoActual=codigo;
+
+
+
+    document.getElementById("codigo")
+    .innerHTML=
+
+    "✔ Código detectado:<br><b>"
+    +
+    codigo
+    +
+    "</b>";
+
+
+
+    document
+    .getElementById("beep")
+    .play();
+
+
+
+    if(navigator.vibrate){
+
+        navigator.vibrate(200);
+
+    }
+
+
+
+});
+
+
+
+// =====================================
+// DETENER ESCANER
+// =====================================
+
+
+function detenerScanner(){
+
+
+    if(scannerActivo){
+
+
+        Quagga.stop();
+
+
+        scannerActivo=false;
+
+
+    }
+
+
+}
+
+// =====================================
+// GENERAR BOTONES DE VUELO
+// =====================================
+
+
+function generarBotonesVuelo(){
+
+
+    let contenedor =
+    document.getElementById("vuelosBotones");
+
+
+    contenedor.innerHTML="";
+
+
+
+    vuelosDisponibles.forEach(vuelo=>{
+
+
+        let boton =
+        document.createElement("button");
+
+
+
+        boton.innerHTML =
+        vuelo;
+
+
+
+        boton.className =
+        "vuelo-btn";
+
+
+
+        boton.onclick=function(){
+
+
+
+            vueloSeleccionado =
+            vuelo;
+
+
+
+            document
+            .querySelectorAll(".vuelo-btn")
+            .forEach(btn=>{
+
+
+                btn.classList.remove(
+                "seleccionado"
+                );
+
+
+            });
+
+
+
+            boton.classList.add(
+            "seleccionado"
+            );
+
+
+
+        };
+
+
+
+        contenedor.appendChild(
+        boton
+        );
+
+
+
+    });
+
+
+
+}
+
+
+
+// =====================================
+// GUARDAR MALETA
+// =====================================
+
+
+function guardarMaleta(){
+
+
+    let seq =
+    document.getElementById("seq").value.trim();
+
+
+
+    let danado =
+    document.getElementById("danado").checked;
+
+
+
+
+    if(!codigoActual){
+
+
+        alert(
+        "Primero escanea el código"
+        );
+
+
+        return;
+
+
+    }
+
+
+
+    if(
+        !seq ||
+        !vueloSeleccionado
+    ){
+
+
+        alert(
+        "Completa todos los campos"
+        );
+
+
+        return;
+
+
+    }
+
+
+
+
+    if(
+    inventario.some(
+        item=>item.codigo===codigoActual
+    )
+    ){
+
+
+        alert(
+        "Este equipaje ya existe"
+        );
+
+
+        return;
+
+
+    }
+
+
+
+
+
+    let maletasDelVuelo =
+    inventario.filter(
+        item=>item.vuelo===vueloSeleccionado
+    );
+
+
+
+    let numeroMaleta =
+    maletasDelVuelo.length + 1;
+
+
+
+
+    let nuevaMaleta={
+
+
+
+        codigo:
+        codigoActual,
+
+
+
+        numeroMaleta:
+        numeroMaleta,
+
+
+
+        seq:
+        seq,
+
+
+
+        vuelo:
+        vueloSeleccionado,
+
+
+
+        danado:
+        danado,
+
+
+
+        fecha:
+        new Date()
+        .toLocaleString()
+
+
+
+    };
+
+
+
+
+    inventario.push(
+    nuevaMaleta
+    );
+
+
+
+    localStorage.setItem(
+
+        "inventario",
+
+        JSON.stringify(inventario)
+
+    );
+
+
+
+    mostrarInventario();
+
+
+
+
+    document.getElementById("seq")
+    .value="";
+
+
+
+    document.getElementById("danado")
+    .checked=false;
+
+
+
+    codigoActual="";
+
+
+
+    document.getElementById("codigo")
+    .innerHTML=
+    "Esperando escaneo...";
+
+
+
+}
+
+
+
+// =====================================
+// MOSTRAR INVENTARIO (AGRUPADO POR VUELO)
+// =====================================
+
+
+function mostrarInventario(lista=inventario){
+
+
+    let contenedor =
+    document.getElementById("productos");
+
+
+
+    contenedor.innerHTML="";
+
+
+
+    if(lista.length===0){
+
+
+        contenedor.innerHTML =
+        "<p>No hay maletas registradas</p>";
+
+
+
+        mostrarTotalPorVuelo(lista);
+
+
+        return;
+
+
+    }
+
+
+
+
+
+    let vuelos={};
+
+
+
+    lista.forEach(item=>{
+
+
+        if(!vuelos[item.vuelo]){
+
+
+            vuelos[item.vuelo]=[];
+
+
+        }
+
+
+
+        vuelos[item.vuelo].push(
+        item
+        );
+
+
+
+    });
+
+
+
+
+
+    Object.keys(vuelos)
+    .sort()
+    .forEach(vuelo=>{
+
+
+        let bloque =
+        document.createElement("div");
+
+
+
+        bloque.className =
+        "vuelo-grupo";
+
+
+
+        let htmlGrupo =
+        `<div class="vuelo-titulo">✈️ Vuelo ${vuelo} — ${vuelos[vuelo].length} maleta(s)</div>`;
+
+
+
+        vuelos[vuelo]
+
+        .sort((a,b)=> a.numeroMaleta - b.numeroMaleta)
+
+        .forEach(m=>{
+
+
+            let indice =
+            inventario.indexOf(m);
+
+
+
+            htmlGrupo+=`
+
+
+            <div class="producto">
+
+
+            <b>Maleta N°:</b>
+            ${m.numeroMaleta}
+            <br>
+
+
+            <b>SEQ:</b>
+            ${m.seq}
+            <br>
+
+
+            <b>Código:</b>
+            ${m.codigo}
+            <br>
+
+
+            <b>Dañado:</b>
+            ${m.danado ? "SI ❌":"NO ✅"}
+            <br>
+
+
+            <b>Fecha:</b>
+            ${m.fecha}
+
+            <br><br>
+
+
+
+            <button 
+            class="delete-btn"
+            onclick="eliminarMaleta(${indice})">
+
+            Eliminar
+
+            </button>
+
+
+
+            <button 
+            class="edit-btn"
+            onclick="editarMaleta(${indice})">
+
+            Editar
+
+            </button>
+
+
+
+            </div>
+
+
+            `;
+
+
+
+        });
+
+
+
+        bloque.innerHTML =
+        htmlGrupo;
+
+
+
+        contenedor.appendChild(
+        bloque
+        );
+
+
+
+    });
+
+
+
+
+    mostrarTotalPorVuelo(lista);
+
+
+
+}
+
+
+
+
+// =====================================
+// TOTAL POR VUELO
+// =====================================
+
+
+function mostrarTotalPorVuelo(lista=inventario){
+
+
+    let contenedor =
+    document.getElementById("conteoVuelos");
+
+
+
+    contenedor.innerHTML="";
+
+
+
+    let resumen={};
+
+
+
+    lista.forEach(item=>{
+
+
+        if(!resumen[item.vuelo]){
+
+
+            resumen[item.vuelo]={
+
+                total:0,
+
+                danadas:0
+
+            };
+
+
+        }
+
+
+
+        resumen[item.vuelo].total++;
+
+
+
+        if(item.danado){
+
+            resumen[item.vuelo].danadas++;
+
+        }
+
+
+
+    });
+
+
+
+
+
+    Object.keys(resumen)
+    .sort()
+    .forEach(vuelo=>{
+
+
+
+        contenedor.innerHTML+=`
+
+
+        <div class="producto">
+
+
+        ✈️ <b>${vuelo}</b>
+
+        <br>
+
+        📦 Total:
+        ${resumen[vuelo].total}
+
+        <br>
+
+        ❌ Dañadas:
+        ${resumen[vuelo].danadas}
+
+
+
+        </div>
+
+
+
+        `;
+
+
+
+    });
+
+
+
+}
+
+// =====================================
+// VER MALETAS DAÑADAS POR VUELO
+// =====================================
+
+
+function verDanadasPorVuelo(){
+
+
+    let vuelo =
+    prompt(
+    "Escribe el vuelo:\n\n"+
+    vuelosDisponibles.join("\n")
+    );
+
+
+
+    if(!vuelo){
+
+        return;
+
+    }
+
+
+
+
+    let lista =
+    inventario.filter(item=>
+
+
+        item.vuelo.toLowerCase()
+        ===
+        vuelo.toLowerCase()
+
+
+        &&
+
+
+        item.danado===true
+
+
+    );
+
+
+
+
+
+    if(lista.length===0){
+
+
+        alert(
+        "No hay maletas dañadas en ese vuelo"
+        );
+
+
+        return;
+
+
+    }
+
+
+
+
+    mostrarInventario(lista);
+
+
+
+}
+
+
+
+
+// =====================================
+// ELIMINAR MALETA
+// =====================================
+
+
+function eliminarMaleta(index){
+
+
+
+    if(
+        confirm(
+        "¿Eliminar esta maleta?"
+        )
+    ){
+
+
+
+        inventario.splice(
+        index,
+        1
+        );
+
+
+
+        localStorage.setItem(
+
+            "inventario",
+
+            JSON.stringify(inventario)
+
+        );
+
+
+
+        mostrarInventario();
+
+
+
+    }
+
+
+}
+
+
+
+
+// =====================================
+// EDITAR MALETA
+// =====================================
+
+
+function editarMaleta(index){
+
+
+
+    let maleta =
+    inventario[index];
+
+
+
+    let respuesta =
+    confirm(
+    "¿Esta maleta está dañada?"
+    );
+
+
+
+    maleta.danado =
+    respuesta;
+
+
+
+    inventario[index]=
+    maleta;
+
+
+
+    localStorage.setItem(
+
+        "inventario",
+
+        JSON.stringify(inventario)
+
+    );
+
+
+
+    mostrarInventario();
+
+
+
+}
+
+
+
+
+// =====================================
+// BUSCAR POR SEQ
+// =====================================
+
+
+function buscarPorSEQ(){
+
+
+
+    let buscar =
+    document.getElementById("buscar")
+    .value
+    .trim();
+
+
+
+
+    if(!buscar){
+
+
+        alert(
+        "Escribe una SEQ"
+        );
+
+
+        return;
+
+
+    }
+
+
+
+
+
+    let encontrado =
+    inventario.filter(item=>
+
+
+        item.seq
+        .toString()
+        .includes(buscar)
+
+
+    );
+
+
+
+
+
+    if(encontrado.length===0){
+
+
+
+        alert(
+        "SEQ no encontrada"
+        );
+
+
+        return;
+
+
+    }
+
+
+
+    mostrarInventario(encontrado);
+
+
+
+}
+
+
+
+
+// =====================================
+// BORRAR INVENTARIO
+// =====================================
+
+
+function limpiarInventario(){
+
+
+
+    if(
+    confirm(
+    "¿Borrar todo el inventario?"
+    )
+    ){
+
+
+
+        inventario=[];
+
+
+
+        localStorage.removeItem(
+        "inventario"
+        );
+
+
+
+        mostrarInventario();
+
+
+
+    }
+
+
+}
+
+
+
+
+
+// =====================================
+// EXPORTAR EXCEL
+// =====================================
+
+
+function exportarExcel(){
+
+
+
+    let vuelo =
+    prompt(
+
+    "Selecciona vuelo:\n\n"+
+    vuelosDisponibles.join("\n")
+
+    );
+
+
+
+    if(!vuelo){
+
+        return;
+
+    }
+
+
+
+
+    let lista =
+    inventario.filter(item=>
+
+
+        item.vuelo.toLowerCase()
+        ===
+        vuelo.toLowerCase()
+
+
+    );
+
+
+
+
+
+    if(lista.length===0){
+
+
+        alert(
+        "No hay maletas para exportar"
+        );
+
+
+        return;
+
+
+    }
+
+
+
+
+
+    let libro =
+    XLSX.utils.book_new();
+
+
+
+    let hoja =
+    XLSX.utils.json_to_sheet(
+    lista
+    );
+
+
+
+    XLSX.utils.book_append_sheet(
+
+        libro,
+
+        hoja,
+
+        "Equipaje"
+
+    );
+
+
+
+
+    XLSX.writeFile(
+
+        libro,
+
+        "Equipaje_"+vuelo+".xlsx"
+
+    );
+
+
+
+}
+
+// =====================================
+// INICIO DEL SISTEMA
+// =====================================
+
+
+window.addEventListener(
+"DOMContentLoaded",
+async function(){
+
+
+    generarBotonesVuelo();
+
+
+
+    mostrarInventario();
+
+
+
+    // Solicitar permiso de cámara
+
+    try{
+
+
+        await navigator.mediaDevices.getUserMedia({
+
+            video:true
+
+        });
+
+
+
+        await cargarCamaras();
+
+
+
+    }
+
+    catch(error){
+
+
+        console.error(
+        "Permiso cámara:",
+        error
+        );
+
+
+
+        alert(
+
+        "Debes permitir el acceso a la cámara para escanear."
+
+        );
+
+
+    }
+
+
+
+});
+
+
+
+
+// =====================================
+// CERRAR CAMARA AL SALIR
+// =====================================
+
+
+window.addEventListener(
+
+"beforeunload",
+
+function(){
+
+
+    detenerScanner();
+
+
+});
+
+
+
+</script>
+
+
+</body>
+
+</html>
